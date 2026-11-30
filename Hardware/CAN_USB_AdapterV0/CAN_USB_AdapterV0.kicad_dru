@@ -1,0 +1,17 @@
+(version 1)
+
+# Copper fills stay back from the USB pairs, whose widths assume no ground copper beside them.
+# Keep this rule above the isolation rule: when two rules match, KiCad applies the later one.
+(rule "fill away from USB pairs"
+	(constraint clearance (min 0.5mm))
+	(condition "A.hasNetclass('USB') && A.Type == 'Track' && B.Type == 'Zone'"))
+
+# Isolation barrier between the USB side and the CAN side.
+# 3.5 mm is just under the narrowest part across the barrier: U5, 3.56 mm between pads.
+# The CAN-side nets are matched by name, in both halves of the condition.
+# '/CAN*' covers every schematic label starting with CAN, so only CAN-side nets may use that prefix.
+# Names starting with 'Net-(' or 'unconnected-(' contain reference designators and change when parts are renumbered.
+# After renumbering, or when adding a CAN-side net without a CAN label, update both halves.
+(rule "isolation barrier"
+	(constraint clearance (min 3.5mm))
+	(condition "(A.NetName == 'ISO_GND' || A.NetName == '5V_ISO' || A.NetName == '/CAN*' || A.NetName == 'Net-(J2-PAD)' || A.NetName == 'Net-(R4-Pad2)' || A.NetName == 'Net-(R8-Pad2)' || A.NetName == 'unconnected-(J2-*') && (B.NetName != 'ISO_GND' && B.NetName != '5V_ISO' && B.NetName != '/CAN*' && B.NetName != 'Net-(J2-PAD)' && B.NetName != 'Net-(R4-Pad2)' && B.NetName != 'Net-(R8-Pad2)' && B.NetName != 'unconnected-(J2-*')"))
