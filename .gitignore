@@ -10,3 +10,6 @@ _autosave-*
 # KiCad: per-user state and caches
 *.kicad_prl
 fp-info-cache
+
+# Firmware: CMake build output
+Firmware/build/
