@@ -13,3 +13,7 @@ fp-info-cache
 
 # Firmware: CMake build output
 Firmware/build/
+
+# Firmware: clangd index and per-user CMake presets
+.cache/
+CMakeUserPresets.json

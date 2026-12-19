@@ -45,11 +45,10 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Our own code: app/ is the core logic, adapters/ the hardware side (see ../CLAUDE.md)
 set(OWN_CORE_SOURCES
     app/app.c
-    app/status_led.c
+    app/byte_ring.c
 )
 set(OWN_ADAPTER_SOURCES
-    adapters/clock_adapter.c
-    adapters/led_adapter.c
+    adapters/usb_cdc_adapter.c
 )
 
 # Add sources to executable
@@ -73,6 +72,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
     app
     ports
+    adapters
 )
 
 # Add project symbols (macros)

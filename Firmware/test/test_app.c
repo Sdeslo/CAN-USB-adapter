@@ -1,29 +1,37 @@
+#include <string.h>
+
 #include "app.h"
 #include "fakes.h"
 #include "test.h"
 
-static void init_switches_the_led_off(void) {
-    fake_led_reset();
-
+static void received_bytes_are_sent_back(void) {
+    fake_host_reset();
     app_init();
 
-    CHECK_EQ(1U, fake_led_call_count(), "init sets the LED once");
-    CHECK_EQ(LED_COLOR_OFF, fake_led_last_color(), "init leaves the LED off");
+    fake_host_receive("hello");
+    app_step();
+
+    CHECK_EQ(0, strcmp("hello", fake_host_sent()), "echo");
 }
 
-static void step_shows_the_heartbeat_colour_for_the_current_time(void) {
-    fake_led_reset();
-
-    fake_clock_set_ms(100U);
+static void bytes_are_kept_while_the_link_is_busy(void) {
+    fake_host_reset();
+    app_init();
+    fake_host_set_write_accepted(false);
+    fake_host_receive("first");
     app_step();
-    CHECK_EQ(LED_COLOR_GREEN, fake_led_last_color(), "first half period");
-
-    fake_clock_set_ms(600U);
+    fake_host_receive("second");
     app_step();
-    CHECK_EQ(LED_COLOR_OFF, fake_led_last_color(), "second half period");
+    CHECK_EQ(0, strcmp("", fake_host_sent()), "nothing sent while busy");
+
+    fake_host_set_write_accepted(true);
+    app_step();
+    app_step();
+
+    CHECK_EQ(0, strcmp("firstsecond", fake_host_sent()), "all sent, in order");
 }
 
 void run_app_tests(void) {
-    init_switches_the_led_off();
-    step_shows_the_heartbeat_colour_for_the_current_time();
+    received_bytes_are_sent_back();
+    bytes_are_kept_while_the_link_is_busy();
 }

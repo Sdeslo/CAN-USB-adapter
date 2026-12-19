@@ -18,7 +18,7 @@ extern unsigned test_failures;
         }                                                                                          \
     } while (0)
 
-void run_status_led_tests(void);
 void run_app_tests(void);
+void run_byte_ring_tests(void);
 
 #endif
