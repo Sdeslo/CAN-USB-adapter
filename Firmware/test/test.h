@@ -20,5 +20,7 @@ extern unsigned test_failures;
 
 void run_app_tests(void);
 void run_byte_ring_tests(void);
+void run_can_frame_tests(void);
+void run_slcan_tests(void);
 
 #endif

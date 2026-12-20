@@ -20,6 +20,10 @@ from a desktop app. Level: Project. Phase: exploring (hardware v0, firmware, des
   overwrites (its own header says so). Changing the CubeMX project location or name once wiped
   our uncommitted files in `Firmware/`: commit before doing that.
 
+- PC protocol is SLCAN with CANable 2.0's CAN FD letters (user's choice, 2026-12-19), because
+  python-can and SavvyCAN already speak it; `Firmware/app/slcan.h` is the contract. Revisit if
+  text over USB can't keep up with the bus.
+
 ## Current direction (not decided; revisit if it costs more than it gives)
 - Hexagonal-light layout, 2026-12-01: `app/` core logic with no ST headers, `ports/` headers for
   what the core needs, `adapters/` ST implementations, `test/` PC tests with fakes. Ports are

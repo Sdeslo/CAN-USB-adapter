@@ -14,9 +14,15 @@ add_executable(host_tests
     test_main.c
     test_app.c
     test_byte_ring.c
+    test_can_frame.c
+    test_slcan.c
+    fake_can.c
+    fake_clock.c
     fake_host.c
     ${FIRMWARE_ROOT}/app/app.c
     ${FIRMWARE_ROOT}/app/byte_ring.c
+    ${FIRMWARE_ROOT}/app/can_frame.c
+    ${FIRMWARE_ROOT}/app/slcan.c
 )
 target_include_directories(host_tests PRIVATE ${FIRMWARE_ROOT}/app ${FIRMWARE_ROOT}/ports)
 target_compile_options(host_tests PRIVATE -Wall -Wextra -Wconversion -Werror)

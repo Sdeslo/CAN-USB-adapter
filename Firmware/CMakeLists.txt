@@ -46,8 +46,12 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 set(OWN_CORE_SOURCES
     app/app.c
     app/byte_ring.c
+    app/can_frame.c
+    app/slcan.c
 )
 set(OWN_ADAPTER_SOURCES
+    adapters/clock_adapter.c
+    adapters/fdcan_adapter.c
     adapters/usb_cdc_adapter.c
 )
 

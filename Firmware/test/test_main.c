@@ -7,6 +7,8 @@ unsigned test_failures;
 
 int main(void) {
     run_byte_ring_tests();
+    run_can_frame_tests();
+    run_slcan_tests();
     run_app_tests();
 
     printf("%u checks, %u failed\n", test_checks, test_failures);

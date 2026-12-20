@@ -46,12 +46,10 @@ void usb_cdc_adapter_start_clock_sync(void) {
 
 void usb_cdc_adapter_on_init(void) {
     byte_ring_init(&rx_queue, rx_storage, sizeof rx_storage);
-    /* The USB stack arms the first reception itself. */
     rx_paused = false;
 }
 
 void usb_cdc_adapter_on_receive(const uint8_t *data, uint32_t length) {
-    /* Always fits: reception was armed with room for a whole packet. */
     (void)byte_ring_push(&rx_queue, data, length);
     arm_reception_if_room();
 }
@@ -78,7 +76,6 @@ bool host_port_write(const uint8_t *data, size_t length) {
     }
 
     bool accepted = false;
-    /* A USB reset frees the class data from the interrupt, so check and send without it. */
     const uint32_t primask = __get_PRIMASK();
     __disable_irq();
 

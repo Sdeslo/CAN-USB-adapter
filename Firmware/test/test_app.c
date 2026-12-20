@@ -4,34 +4,140 @@
 #include "fakes.h"
 #include "test.h"
 
-static void received_bytes_are_sent_back(void) {
+#define CHECK_SENT(expected, description)                                                          \
+    CHECK_EQ(0, strcmp((expected), fake_host_sent()), (description))
+
+static void start_app(void) {
     fake_host_reset();
+    fake_can_reset();
+    fake_clock_set_ms(0U);
     app_init();
-
-    fake_host_receive("hello");
-    app_step();
-
-    CHECK_EQ(0, strcmp("hello", fake_host_sent()), "echo");
 }
 
-static void bytes_are_kept_while_the_link_is_busy(void) {
-    fake_host_reset();
-    app_init();
-    fake_host_set_write_accepted(false);
-    fake_host_receive("first");
-    app_step();
-    fake_host_receive("second");
-    app_step();
-    CHECK_EQ(0, strcmp("", fake_host_sent()), "nothing sent while busy");
+/* One pass reads at most 64 bytes and stops at a frame the bus can't take. */
+static void run(void) {
+    for (unsigned i = 0U; i < 8U; i++) {
+        app_step();
+    }
+}
 
-    fake_host_set_write_accepted(true);
-    app_step();
-    app_step();
+static void the_channel_is_closed_until_the_pc_opens_it(void) {
+    start_app();
 
-    CHECK_EQ(0, strcmp("firstsecond", fake_host_sent()), "all sent, in order");
+    fake_host_receive("t1230\r");
+    run();
+
+    CHECK_EQ(0, fake_can_is_started(), "not on the bus");
+    CHECK_EQ(0U, fake_can_sent_count(), "nothing sent");
+    CHECK_SENT("\a", "refused");
+}
+
+/* The lines python-can 4.7 sends for Bus(interface="slcan", bitrate=250000). */
+static void python_can_opening_sequence_opens_once_without_errors(void) {
+    start_app();
+
+    fake_host_receive("C\rS5\r\rO\rO\r");
+    run();
+
+    CHECK_EQ(1U, fake_can_start_count(), "opened once");
+    CHECK_EQ(250000U, fake_can_config()->bitrate, "bit rate");
+    CHECK_EQ(2000000U, fake_can_config()->data_bitrate, "default data rate");
+    CHECK_EQ(CAN_MODE_NORMAL, fake_can_config()->mode, "mode");
+    CHECK_SENT("", "no error");
+}
+
+static void frames_go_both_ways_once_open(void) {
+    const can_frame_t frame = {.id = 0x42U, .length = 2U, .data = {0xABU, 0x01U}};
+    start_app();
+
+    fake_host_receive("O\rt1232AABB\r");
+    run();
+    fake_can_receive(&frame);
+    run();
+
+    CHECK_EQ(1U, fake_can_sent_count(), "one frame on the bus");
+    CHECK_EQ(0x123U, fake_can_sent_frame(0U)->id, "id");
+    CHECK_EQ(0xBBU, fake_can_sent_frame(0U)->data[1], "data");
+    CHECK_SENT("t0422AB01\r", "the received frame");
+}
+
+static void listen_only_refuses_to_send(void) {
+    start_app();
+
+    fake_host_receive("L\rt1230\r");
+    run();
+
+    CHECK_EQ(CAN_MODE_LISTEN_ONLY, fake_can_config()->mode, "mode");
+    CHECK_EQ(0U, fake_can_sent_count(), "nothing sent");
+    CHECK_SENT("\a", "refused");
+}
+
+static void settings_are_refused_while_open(void) {
+    start_app();
+
+    fake_host_receive("O\rS4\r");
+    run();
+
+    CHECK_SENT("\a", "refused");
+}
+
+static void loopback_lasts_until_the_channel_is_closed(void) {
+    start_app();
+    fake_host_receive("M2\rO\r");
+    run();
+    CHECK_EQ(CAN_MODE_INTERNAL_LOOPBACK, fake_can_config()->mode, "loopback");
+
+    fake_host_receive("C\rO\r");
+    run();
+
+    CHECK_EQ(CAN_MODE_NORMAL, fake_can_config()->mode, "back to normal");
+}
+
+static void a_frame_the_bus_never_takes_is_dropped_with_an_error(void) {
+    start_app();
+    fake_can_set_send_accepted(false);
+    fake_host_receive("O\rt1230\rC\r");
+    run();
+    CHECK_EQ(1, fake_can_is_started(), "still waiting for the bus, so C not read yet");
+
+    fake_clock_set_ms(100U);
+    run();
+
+    CHECK_SENT("\a", "reported");
+    CHECK_EQ(0, fake_can_is_started(), "the close got through");
+}
+
+static void unknown_and_overlong_lines_are_refused(void) {
+    char overlong[160];
+    memset(overlong, 'x', sizeof overlong);
+    overlong[sizeof overlong - 2U] = '\r';
+    overlong[sizeof overlong - 1U] = '\0';
+    start_app();
+
+    fake_host_receive("Q\r");
+    fake_host_receive(overlong);
+    run();
+
+    CHECK_SENT("\a\a", "one error each");
+}
+
+static void the_version_is_reported(void) {
+    start_app();
+
+    fake_host_receive("V\r");
+    run();
+
+    CHECK_SENT("V0100\r", "version");
 }
 
 void run_app_tests(void) {
-    received_bytes_are_sent_back();
-    bytes_are_kept_while_the_link_is_busy();
+    the_channel_is_closed_until_the_pc_opens_it();
+    python_can_opening_sequence_opens_once_without_errors();
+    frames_go_both_ways_once_open();
+    listen_only_refuses_to_send();
+    settings_are_refused_while_open();
+    loopback_lasts_until_the_channel_is_closed();
+    a_frame_the_bus_never_takes_is_dropped_with_an_error();
+    unknown_and_overlong_lines_are_refused();
+    the_version_is_reported();
 }
