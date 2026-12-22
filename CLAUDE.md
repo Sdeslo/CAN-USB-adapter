@@ -8,7 +8,7 @@ from a desktop app. Level: Project. Phase: exploring (hardware v0, firmware, des
 - `Hardware/CAN_USB_AdapterV0/`: KiCad project. The schematic is the source of truth for the pin
   map and the parts list; don't copy either into other documents.
 - `Firmware/`: STM32CubeMX project, C, built with CMake (VS Code STM32 extension).
-- `Software/`: desktop app (not started).
+- Desktop app: its own repository, Sdeslo/CAN-Monitoring-app.
 - Work items: GitHub issues on `origin` (Sdeslo/CAN-USB-adapter).
 
 ## Decisions

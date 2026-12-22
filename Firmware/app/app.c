@@ -8,6 +8,7 @@
 #include "clock_port.h"
 #include "host_port.h"
 #include "slcan.h"
+#include "status_led.h"
 
 #define INPUT_CHUNK_BYTES (64U)
 /* A frame that can't be queued for this long is dropped: nobody on the bus acknowledges. */
@@ -46,18 +47,23 @@ static void reply(const char *text) {
     }
 }
 
+static void reply_error(void) {
+    reply(ERROR_REPLY);
+    status_led_error(clock_port_now_ms());
+}
+
 static void open_channel(can_mode_t mode) {
     if (is_open) {
         /* python-can opens twice. */
         if (mode != open_mode) {
-            reply(ERROR_REPLY);
+            reply_error();
         }
         return;
     }
     can_config_t wanted = config;
     wanted.mode = mode;
     if (!can_port_start(&wanted)) {
-        reply(ERROR_REPLY);
+        reply_error();
         return;
     }
     is_open = true;
@@ -79,10 +85,11 @@ static bool send_pending_frame(void) {
         return true;
     }
     if (can_port_send(&to_can)) {
+        status_led_frame(clock_port_now_ms());
         can_is_stuck = false;
     } else if (can_is_stuck || ((clock_port_now_ms() - to_can_since_ms) >= SEND_TIMEOUT_MS)) {
         can_is_stuck = true;
-        reply(ERROR_REPLY);
+        reply_error();
     } else {
         return false;
     }
@@ -96,21 +103,21 @@ static void run_command(const slcan_command_t *command) {
         break;
     case SLCAN_SET_BITRATE:
         if (is_open) {
-            reply(ERROR_REPLY);
+            reply_error();
         } else {
             config.bitrate = command->bitrate;
         }
         break;
     case SLCAN_SET_DATA_BITRATE:
         if (is_open) {
-            reply(ERROR_REPLY);
+            reply_error();
         } else {
             config.data_bitrate = command->bitrate;
         }
         break;
     case SLCAN_SET_MODE:
         if (is_open) {
-            reply(ERROR_REPLY);
+            reply_error();
         } else {
             config.mode = command->mode;
         }
@@ -129,7 +136,7 @@ static void run_command(const slcan_command_t *command) {
         break;
     case SLCAN_FRAME:
         if (!is_open || (open_mode == CAN_MODE_LISTEN_ONLY)) {
-            reply(ERROR_REPLY);
+            reply_error();
         } else {
             to_can = command->frame;
             has_to_can = true;
@@ -138,14 +145,14 @@ static void run_command(const slcan_command_t *command) {
         break;
     case SLCAN_INVALID:
     default:
-        reply(ERROR_REPLY);
+        reply_error();
         break;
     }
 }
 
 static void end_line(void) {
     if (line_is_too_long) {
-        reply(ERROR_REPLY);
+        reply_error();
     } else {
         slcan_command_t command;
         slcan_parse(line, line_length, &command);
@@ -187,6 +194,7 @@ static void handle_output(void) {
     can_frame_t frame;
     while (((sizeof output - output_length) >= SLCAN_LINE_MAX_BYTES) && can_port_receive(&frame)) {
         output_length += slcan_format_frame(&frame, &output[output_length]);
+        status_led_frame(clock_port_now_ms());
     }
     if ((output_length > 0U) && host_port_write((const uint8_t *)output, output_length)) {
         output_length = 0U;
@@ -203,9 +211,11 @@ void app_init(void) {
     has_to_can = false;
     can_is_stuck = false;
     output_length = 0U;
+    status_led_init();
 }
 
 void app_step(void) {
     handle_input();
     handle_output();
+    status_led_update(is_open, clock_port_now_ms());
 }

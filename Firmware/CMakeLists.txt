@@ -48,10 +48,12 @@ set(OWN_CORE_SOURCES
     app/byte_ring.c
     app/can_frame.c
     app/slcan.c
+    app/status_led.c
 )
 set(OWN_ADAPTER_SOURCES
     adapters/clock_adapter.c
     adapters/fdcan_adapter.c
+    adapters/led_adapter.c
     adapters/usb_cdc_adapter.c
 )
 

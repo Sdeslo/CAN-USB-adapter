@@ -130,6 +130,69 @@ static void the_version_is_reported(void) {
     CHECK_SENT("V0100\r", "version");
 }
 
+static void the_led_shows_whether_the_channel_is_open(void) {
+    start_app();
+    run();
+    CHECK_EQ(LED_BLUE, fake_led_color(), "closed");
+
+    fake_host_receive("O\r");
+    run();
+    CHECK_EQ(LED_GREEN, fake_led_color(), "open");
+
+    fake_host_receive("C\r");
+    run();
+    CHECK_EQ(LED_BLUE, fake_led_color(), "closed again");
+}
+
+static void the_led_blinks_when_a_frame_passes_either_way(void) {
+    const can_frame_t frame = {.id = 0x42U};
+    start_app();
+
+    fake_host_receive("O\rt1230\r");
+    run();
+    CHECK_EQ(LED_OFF, fake_led_color(), "sent");
+    fake_clock_set_ms(100U);
+    run();
+    CHECK_EQ(LED_GREEN, fake_led_color(), "blink over");
+
+    fake_can_receive(&frame);
+    run();
+    CHECK_EQ(LED_OFF, fake_led_color(), "received");
+}
+
+static void steady_traffic_keeps_blinking(void) {
+    const can_frame_t frame = {.id = 0x42U};
+    start_app();
+    fake_host_receive("O\r");
+    run();
+
+    unsigned dark_ms = 0U;
+    for (uint32_t now_ms = 0U; now_ms < 1000U; now_ms += 10U) {
+        fake_clock_set_ms(now_ms);
+        fake_can_receive(&frame);
+        app_step();
+        dark_ms += (fake_led_color() == LED_OFF) ? 10U : 0U;
+    }
+
+    CHECK_EQ(500U, dark_ms, "dark half of the time");
+}
+
+static void the_led_is_red_for_a_second_after_an_error(void) {
+    start_app();
+
+    fake_host_receive("Q\r");
+    run();
+    CHECK_EQ(LED_RED, fake_led_color(), "refused line");
+
+    fake_clock_set_ms(999U);
+    run();
+    CHECK_EQ(LED_RED, fake_led_color(), "still shown");
+
+    fake_clock_set_ms(1000U);
+    run();
+    CHECK_EQ(LED_BLUE, fake_led_color(), "back to the channel state");
+}
+
 void run_app_tests(void) {
     the_channel_is_closed_until_the_pc_opens_it();
     python_can_opening_sequence_opens_once_without_errors();
@@ -140,4 +203,8 @@ void run_app_tests(void) {
     a_frame_the_bus_never_takes_is_dropped_with_an_error();
     unknown_and_overlong_lines_are_refused();
     the_version_is_reported();
+    the_led_shows_whether_the_channel_is_open();
+    the_led_blinks_when_a_frame_passes_either_way();
+    steady_traffic_keeps_blinking();
+    the_led_is_red_for_a_second_after_an_error();
 }

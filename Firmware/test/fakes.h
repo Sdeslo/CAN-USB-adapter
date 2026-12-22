@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "can_port.h"
+#include "led_port.h"
 
 /* Fake PC link: the test chooses what arrives and whether sending works. */
 void fake_host_reset(void);
@@ -27,5 +28,8 @@ const can_config_t *fake_can_config(void); /* of the last start */
 
 /* Fake clock: the test chooses what clock_port_now_ms() returns. */
 void fake_clock_set_ms(uint32_t now_ms);
+
+/* Fake status LED: the colour last set. */
+led_color_t fake_led_color(void);
 
 #endif

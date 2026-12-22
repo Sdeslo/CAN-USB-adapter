@@ -19,10 +19,12 @@ add_executable(host_tests
     fake_can.c
     fake_clock.c
     fake_host.c
+    fake_led.c
     ${FIRMWARE_ROOT}/app/app.c
     ${FIRMWARE_ROOT}/app/byte_ring.c
     ${FIRMWARE_ROOT}/app/can_frame.c
     ${FIRMWARE_ROOT}/app/slcan.c
+    ${FIRMWARE_ROOT}/app/status_led.c
 )
 target_include_directories(host_tests PRIVATE ${FIRMWARE_ROOT}/app ${FIRMWARE_ROOT}/ports)
 target_compile_options(host_tests PRIVATE -Wall -Wextra -Wconversion -Werror)
