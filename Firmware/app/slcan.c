@@ -1,6 +1,7 @@
 #include "slcan.h"
 
 #include <stdbool.h>
+#include <string.h>
 
 #include "can_frame.h"
 
@@ -84,6 +85,19 @@ void slcan_parse(const char *line, size_t length, slcan_command_t *command) {
     *command = (slcan_command_t){.type = SLCAN_INVALID};
     if (length == 0U) {
         command->type = SLCAN_EMPTY;
+        return;
+    }
+
+    /* Words are checked before the letters, because 'b' and 't' also start CAN frames. */
+    if ((length == 4U) && (memcmp(line, "boot", 4U) == 0)) {
+        command->type = SLCAN_ENTER_UPDATE_MODE;
+        return;
+    }
+
+    if ((length == 5U) && (memcmp(line, "term", 4U) == 0) &&
+        ((line[4] == '0') || (line[4] == '1'))) {
+        command->type = SLCAN_SET_TERMINATION;
+        command->termination_enabled = line[4] == '1';
         return;
     }
 

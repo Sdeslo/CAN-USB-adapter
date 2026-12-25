@@ -25,6 +25,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app.h"
+#include "update_adapter.h"
 #include "usb_cdc_adapter.h"
 /* USER CODE END Includes */
 
@@ -68,6 +69,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
+  update_adapter_jump_if_requested();
 
   /* USER CODE END 1 */
 

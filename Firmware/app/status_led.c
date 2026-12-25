@@ -3,8 +3,8 @@
 #include "led_port.h"
 
 #define ERROR_SHOWN_MS (1000U)
-#define BLINK_OFF_MS (50U)
-#define BLINK_PERIOD_MS (100U)
+#define BLINK_OFF_MS (250U)
+#define BLINK_PERIOD_MS (500U)
 
 static bool is_showing_error;
 static uint32_t error_since_ms;
@@ -16,7 +16,6 @@ void status_led_init(void) {
     is_blinking = false;
 }
 
-/* A blink in progress is not restarted, so steady traffic blinks instead of staying dark. */
 void status_led_frame(uint32_t now_ms) {
     if (!is_blinking || ((now_ms - blink_since_ms) >= BLINK_PERIOD_MS)) {
         is_blinking = true;

@@ -20,6 +20,8 @@ add_executable(host_tests
     fake_clock.c
     fake_host.c
     fake_led.c
+    fake_termination.c
+    fake_update.c
     ${FIRMWARE_ROOT}/app/app.c
     ${FIRMWARE_ROOT}/app/byte_ring.c
     ${FIRMWARE_ROOT}/app/can_frame.c

@@ -54,6 +54,8 @@ set(OWN_ADAPTER_SOURCES
     adapters/clock_adapter.c
     adapters/fdcan_adapter.c
     adapters/led_adapter.c
+    adapters/termination_adapter.c
+    adapters/update_adapter.c
     adapters/usb_cdc_adapter.c
 )
 

@@ -9,6 +9,8 @@
 #include "host_port.h"
 #include "slcan.h"
 #include "status_led.h"
+#include "termination_port.h"
+#include "update_port.h"
 
 #define INPUT_CHUNK_BYTES (64U)
 /* A frame that can't be queued for this long is dropped: nobody on the bus acknowledges. */
@@ -134,6 +136,16 @@ static void run_command(const slcan_command_t *command) {
     case SLCAN_VERSION:
         reply(VERSION_REPLY);
         break;
+    case SLCAN_SET_TERMINATION:
+        termination_port_set(command->termination_enabled);
+        break;
+    case SLCAN_ENTER_UPDATE_MODE:
+        if (is_open) {
+            reply_error();
+        } else {
+            update_port_restart();
+        }
+        break;
     case SLCAN_FRAME:
         if (!is_open || (open_mode == CAN_MODE_LISTEN_ONLY)) {
             reply_error();
@@ -212,6 +224,7 @@ void app_init(void) {
     can_is_stuck = false;
     output_length = 0U;
     status_led_init();
+    termination_port_set(false);
 }
 
 void app_step(void) {

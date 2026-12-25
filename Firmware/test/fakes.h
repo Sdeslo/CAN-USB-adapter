@@ -32,4 +32,11 @@ void fake_clock_set_ms(uint32_t now_ms);
 /* Fake status LED: the colour last set. */
 led_color_t fake_led_color(void);
 
+/* Fake termination resistor. */
+bool fake_termination_is_enabled(void);
+
+/* Fake restart into update mode: counts the requests. */
+void fake_update_reset(void);
+unsigned fake_update_restart_count(void);
+
 #endif

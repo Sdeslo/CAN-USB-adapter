@@ -84,10 +84,34 @@ static void bit_rate_commands_give_bits_per_second(void) {
     CHECK_EQ(5000000U, parse("Y5").bitrate, "Y5");
 }
 
+/* Restarting the board must take exactly this word. */
+static void only_the_exact_word_boot_asks_for_update_mode(void) {
+    static const char *const OTHERS[] = {"Boot", "BOOT", "boo", "boot1", " boot"};
+
+    CHECK_EQ(SLCAN_ENTER_UPDATE_MODE, parse("boot").type, "boot");
+    for (size_t i = 0U; i < (sizeof OTHERS / sizeof OTHERS[0]); i++) {
+        CHECK_EQ(SLCAN_INVALID, parse(OTHERS[i]).type, OTHERS[i]);
+    }
+}
+
+static void term1_and_term0_switch_the_termination(void) {
+    static const char *const OTHERS[] = {"term", "term2", "term10", "TERM1"};
+
+    CHECK_EQ(SLCAN_SET_TERMINATION, parse("term1").type, "term1");
+    CHECK_EQ(1, parse("term1").termination_enabled, "on");
+    CHECK_EQ(SLCAN_SET_TERMINATION, parse("term0").type, "term0");
+    CHECK_EQ(0, parse("term0").termination_enabled, "off");
+    for (size_t i = 0U; i < (sizeof OTHERS / sizeof OTHERS[0]); i++) {
+        CHECK_EQ(SLCAN_INVALID, parse(OTHERS[i]).type, OTHERS[i]);
+    }
+}
+
 void run_slcan_tests(void) {
     every_frame_type_survives_a_round_trip();
     a_frame_line_is_read_into_its_fields();
     the_longest_frame_fits_in_a_line();
     malformed_lines_are_invalid();
     bit_rate_commands_give_bits_per_second();
+    only_the_exact_word_boot_asks_for_update_mode();
+    term1_and_term0_switch_the_termination();
 }

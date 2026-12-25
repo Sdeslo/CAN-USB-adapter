@@ -10,6 +10,7 @@
 static void start_app(void) {
     fake_host_reset();
     fake_can_reset();
+    fake_update_reset();
     fake_clock_set_ms(0U);
     app_init();
 }
@@ -155,6 +156,7 @@ static void the_led_blinks_when_a_frame_passes_either_way(void) {
     run();
     CHECK_EQ(LED_GREEN, fake_led_color(), "blink over");
 
+    fake_clock_set_ms(200U);
     fake_can_receive(&frame);
     run();
     CHECK_EQ(LED_OFF, fake_led_color(), "received");
@@ -193,6 +195,40 @@ static void the_led_is_red_for_a_second_after_an_error(void) {
     CHECK_EQ(LED_BLUE, fake_led_color(), "back to the channel state");
 }
 
+static void boot_restarts_into_update_mode(void) {
+    start_app();
+
+    fake_host_receive("boot\r");
+    run();
+
+    CHECK_EQ(1U, fake_update_restart_count(), "restarted");
+    CHECK_SENT("", "no error");
+}
+
+static void boot_is_refused_while_the_channel_is_open(void) {
+    start_app();
+
+    fake_host_receive("O\rboot\r");
+    run();
+
+    CHECK_EQ(0U, fake_update_restart_count(), "still running");
+    CHECK_SENT("\a", "refused");
+}
+
+static void termination_is_off_at_start_and_stays_as_set(void) {
+    start_app();
+    CHECK_EQ(0, fake_termination_is_enabled(), "off at start");
+
+    fake_host_receive("term1\rO\rC\r");
+    run();
+    CHECK_EQ(1, fake_termination_is_enabled(), "still on after closing");
+
+    fake_host_receive("O\rterm0\r");
+    run();
+    CHECK_EQ(0, fake_termination_is_enabled(), "switched off while open");
+    CHECK_SENT("", "no error");
+}
+
 void run_app_tests(void) {
     the_channel_is_closed_until_the_pc_opens_it();
     python_can_opening_sequence_opens_once_without_errors();
@@ -207,4 +243,7 @@ void run_app_tests(void) {
     the_led_blinks_when_a_frame_passes_either_way();
     steady_traffic_keeps_blinking();
     the_led_is_red_for_a_second_after_an_error();
+    boot_restarts_into_update_mode();
+    boot_is_refused_while_the_channel_is_open();
+    termination_is_off_at_start_and_stays_as_set();
 }
