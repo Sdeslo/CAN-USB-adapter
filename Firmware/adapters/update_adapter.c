@@ -15,14 +15,21 @@ static void unlock_backup_registers(void) {
 }
 
 /* Jumping from the running firmware would mean undoing the clocks, USB, CAN and interrupts, so
- * this resets first and jumps from update_adapter_jump_if_requested(). */
+ * this resets first and jumps from update_adapter_on_start(). */
 void update_port_restart(void) {
     unlock_backup_registers();
     TAMP->BKP0R = UPDATE_REQUEST;
     NVIC_SystemReset();
 }
 
-void update_adapter_jump_if_requested(void) {
+void update_adapter_on_start(void) {
+    /* Both are zero after a real reset. If not, the bootloader's "go" command started the firmware
+     * with its own settings still in place, so reset to start clean. */
+    __HAL_RCC_SYSCFG_CLK_ENABLE();
+    if (((SYSCFG->MEMRMP & SYSCFG_MEMRMP_MEM_MODE) != 0U) || (SCB->VTOR != 0U)) {
+        NVIC_SystemReset();
+    }
+
     unlock_backup_registers();
     if (TAMP->BKP0R != UPDATE_REQUEST) {
         return;
@@ -31,12 +38,14 @@ void update_adapter_jump_if_requested(void) {
     TAMP->BKP0R = 0U;
 
     /* AN2606: dual-bank chips must map the bootloader at address 0 before jumping to it. */
-    __HAL_RCC_SYSCFG_CLK_ENABLE();
     __HAL_SYSCFG_REMAPMEMORY_SYSTEMFLASH();
 
     /* A vector table starts with the stack pointer, then the address to start at. */
     const uint32_t *const vectors = (const uint32_t *)SYSTEM_MEMORY_ADDRESS;
-    void (*const start_bootloader)(void) = (void (*)(void))vectors[1];
-    __set_MSP(vectors[0]);
-    start_bootloader();
+    /* In assembly so that the compiler can't touch the stack between the two: with optimization
+     * it frees this function's locals from the new stack. */
+    __ASM volatile("msr msp, %0\n\t"
+                   "bx %1" : : "r"(vectors[0]),
+                   "r"(vectors[1]) : "memory");
+    __builtin_unreachable();
 }

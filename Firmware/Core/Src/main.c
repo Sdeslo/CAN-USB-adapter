@@ -69,7 +69,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-  update_adapter_jump_if_requested();
+  update_adapter_on_start();
 
   /* USER CODE END 1 */
 
