@@ -152,11 +152,10 @@ static void the_led_blinks_when_a_frame_passes_either_way(void) {
     fake_host_receive("O\rt1230\r");
     run();
     CHECK_EQ(LED_OFF, fake_led_color(), "sent");
-    fake_clock_set_ms(100U);
+    fake_clock_set_ms(1000U); /* later than any blink, so that its timing can be tuned */
     run();
     CHECK_EQ(LED_GREEN, fake_led_color(), "blink over");
 
-    fake_clock_set_ms(200U);
     fake_can_receive(&frame);
     run();
     CHECK_EQ(LED_OFF, fake_led_color(), "received");
@@ -229,6 +228,31 @@ static void termination_is_off_at_start_and_stays_as_set(void) {
     CHECK_SENT("", "no error");
 }
 
+static void received_frames_carry_a_timestamp_until_the_channel_is_closed(void) {
+    const can_frame_t frame = {.id = 0x42U, .received_ms = 0x1234U};
+    start_app();
+
+    fake_host_receive("Z1\rO\r");
+    run();
+    fake_can_receive(&frame);
+    run();
+    fake_host_receive("C\rO\r");
+    run();
+    fake_can_receive(&frame);
+    run();
+
+    CHECK_SENT("t04201234\rt0420\r", "with, then without");
+}
+
+static void timestamps_cannot_change_while_the_channel_is_open(void) {
+    start_app();
+
+    fake_host_receive("O\rZ1\r");
+    run();
+
+    CHECK_SENT("\a", "refused");
+}
+
 void run_app_tests(void) {
     the_channel_is_closed_until_the_pc_opens_it();
     python_can_opening_sequence_opens_once_without_errors();
@@ -246,4 +270,6 @@ void run_app_tests(void) {
     boot_restarts_into_update_mode();
     boot_is_refused_while_the_channel_is_open();
     termination_is_off_at_start_and_stays_as_set();
+    received_frames_carry_a_timestamp_until_the_channel_is_closed();
+    timestamps_cannot_change_while_the_channel_is_open();
 }

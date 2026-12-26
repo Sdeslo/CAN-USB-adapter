@@ -8,6 +8,8 @@
 #define STANDARD_ID_DIGITS (3U)
 #define EXTENDED_ID_DIGITS (8U)
 #define CLASSIC_MAX_DLC (8U)
+#define TIMESTAMP_DIGITS (4U)
+#define TIMESTAMP_PERIOD_MS (60000U)
 
 /* "S0" to "S9". S7 is 750 kbit/s, which an 80 MHz CAN clock cannot produce. */
 static const uint32_t NOMINAL_BITRATES[] = {10000U,  20000U,  50000U, 100000U,  125000U,
@@ -123,6 +125,12 @@ void slcan_parse(const char *line, size_t length, slcan_command_t *command) {
                                            : CAN_MODE_INTERNAL_LOOPBACK;
         }
         break;
+    case 'Z':
+        if ((value == 0) || (value == 1)) {
+            command->type = SLCAN_SET_TIMESTAMPS;
+            command->timestamps_enabled = value == 1;
+        }
+        break;
     case 'O':
         command->type = (length == 1U) ? SLCAN_OPEN : SLCAN_INVALID;
         break;
@@ -161,7 +169,7 @@ static size_t write_hex(char *text, uint32_t value, size_t digits) {
     return digits;
 }
 
-size_t slcan_format_frame(const can_frame_t *frame, char *line) {
+size_t slcan_format_frame(const can_frame_t *frame, bool with_timestamp, char *line) {
     char letter = 't';
     if (frame->is_remote) {
         letter = 'r';
@@ -181,6 +189,10 @@ size_t slcan_format_frame(const can_frame_t *frame, char *line) {
         for (size_t i = 0U; i < frame->length; i++) {
             length += write_hex(&line[length], frame->data[i], 2U);
         }
+    }
+    if (with_timestamp) {
+        length +=
+            write_hex(&line[length], frame->received_ms % TIMESTAMP_PERIOD_MS, TIMESTAMP_DIGITS);
     }
     line[length++] = '\r';
     return length;

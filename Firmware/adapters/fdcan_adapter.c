@@ -1,6 +1,7 @@
 #include "byte_ring.h"
 #include "can_frame.h"
 #include "can_port.h"
+#include "clock_port.h"
 #include "fdcan.h"
 
 #define RX_QUEUE_FRAMES (32U)
@@ -164,6 +165,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
         frame.is_fd = header.FDFormat == FDCAN_FD_CAN;
         frame.has_bit_rate_switch = header.BitRateSwitch == FDCAN_BRS_ON;
         frame.length = can_frame_length_from_dlc((uint8_t)header.DataLength, frame.is_fd);
+        frame.received_ms = clock_port_now_ms();
 
         if (!byte_ring_push(&rx_queue, (const uint8_t *)&frame, sizeof frame)) {
             lost_count++;

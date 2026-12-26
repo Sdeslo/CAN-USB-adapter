@@ -16,6 +16,7 @@ typedef struct {
     bool has_bit_rate_switch; /* FD only */
     uint8_t length;           /* data bytes: 0 to 8, or for FD also 12, 16, 20, 24, 32, 48, 64 */
     uint8_t data[CAN_FRAME_MAX_DATA_BYTES];
+    uint32_t received_ms; /* received frames only: clock_port_now_ms() on arrival */
 } can_frame_t;
 
 typedef enum {

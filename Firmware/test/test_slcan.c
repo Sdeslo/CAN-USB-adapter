@@ -25,7 +25,7 @@ static void every_frame_type_survives_a_round_trip(void) {
     for (size_t i = 0U; i < (sizeof LINES / sizeof LINES[0]); i++) {
         const slcan_command_t command = parse(LINES[i]);
         char written[SLCAN_LINE_MAX_BYTES];
-        const size_t length = slcan_format_frame(&command.frame, written);
+        const size_t length = slcan_format_frame(&command.frame, false, written);
 
         CHECK_EQ(SLCAN_FRAME, command.type, LINES[i]);
         CHECK_EQ(strlen(LINES[i]) + 1U, length, LINES[i]);
@@ -53,7 +53,7 @@ static void the_longest_frame_fits_in_a_line(void) {
                                .length = 64U};
     char line[SLCAN_LINE_MAX_BYTES];
 
-    CHECK_EQ(SLCAN_LINE_MAX_BYTES, slcan_format_frame(&frame, line), "length");
+    CHECK_EQ(SLCAN_LINE_MAX_BYTES, slcan_format_frame(&frame, true, line), "length");
 }
 
 static void malformed_lines_are_invalid(void) {
@@ -106,6 +106,34 @@ static void term1_and_term0_switch_the_termination(void) {
     }
 }
 
+static void a_timestamp_is_the_arrival_time_in_ms_wrapping_every_minute(void) {
+    static const struct {
+        uint32_t received_ms;
+        const char *line;
+    } CASES[] = {
+        {0U, "t12300000\r"},     {6703U, "t12301A2F\r"},       {59999U, "t1230EA5F\r"},
+        {60000U, "t12300000\r"}, {0xFFFFFFFFU, "t1230B8BF\r"},
+    };
+
+    for (size_t i = 0U; i < (sizeof CASES / sizeof CASES[0]); i++) {
+        const can_frame_t frame = {.id = 0x123U, .received_ms = CASES[i].received_ms};
+        char line[SLCAN_LINE_MAX_BYTES];
+        const size_t length = slcan_format_frame(&frame, true, line);
+
+        CHECK_EQ(strlen(CASES[i].line), length, CASES[i].line);
+        CHECK_EQ(0, memcmp(CASES[i].line, line, length), CASES[i].line);
+    }
+}
+
+static void z1_and_z0_switch_timestamps(void) {
+    CHECK_EQ(SLCAN_SET_TIMESTAMPS, parse("Z1").type, "Z1");
+    CHECK_EQ(1, parse("Z1").timestamps_enabled, "on");
+    CHECK_EQ(SLCAN_SET_TIMESTAMPS, parse("Z0").type, "Z0");
+    CHECK_EQ(0, parse("Z0").timestamps_enabled, "off");
+    CHECK_EQ(SLCAN_INVALID, parse("Z2").type, "Z2");
+    CHECK_EQ(SLCAN_INVALID, parse("Z").type, "Z");
+}
+
 void run_slcan_tests(void) {
     every_frame_type_survives_a_round_trip();
     a_frame_line_is_read_into_its_fields();
@@ -114,4 +142,6 @@ void run_slcan_tests(void) {
     bit_rate_commands_give_bits_per_second();
     only_the_exact_word_boot_asks_for_update_mode();
     term1_and_term0_switch_the_termination();
+    a_timestamp_is_the_arrival_time_in_ms_wrapping_every_minute();
+    z1_and_z0_switch_timestamps();
 }

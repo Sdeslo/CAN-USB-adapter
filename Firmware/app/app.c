@@ -22,6 +22,7 @@
 static can_config_t config; /* used by the next open */
 static bool is_open;
 static can_mode_t open_mode;
+static bool has_timestamps; /* on received frames */
 
 static uint8_t input[INPUT_CHUNK_BYTES];
 static size_t input_length;
@@ -77,7 +78,8 @@ static void close_channel(void) {
     can_port_stop();
     is_open = false;
     has_to_can = false;
-    /* So that loopback or listen-only is not left over for the next program. */
+    /* So that loopback, listen-only or timestamps are not left over for the next program. */
+    has_timestamps = false;
     config.mode = CAN_MODE_NORMAL;
 }
 
@@ -122,6 +124,13 @@ static void run_command(const slcan_command_t *command) {
             reply_error();
         } else {
             config.mode = command->mode;
+        }
+        break;
+    case SLCAN_SET_TIMESTAMPS:
+        if (is_open) {
+            reply_error();
+        } else {
+            has_timestamps = command->timestamps_enabled;
         }
         break;
     case SLCAN_OPEN:
@@ -205,7 +214,7 @@ static void handle_input(void) {
 static void handle_output(void) {
     can_frame_t frame;
     while (((sizeof output - output_length) >= SLCAN_LINE_MAX_BYTES) && can_port_receive(&frame)) {
-        output_length += slcan_format_frame(&frame, &output[output_length]);
+        output_length += slcan_format_frame(&frame, has_timestamps, &output[output_length]);
         status_led_frame(clock_port_now_ms());
     }
     if ((output_length > 0U) && host_port_write((const uint8_t *)output, output_length)) {
@@ -216,6 +225,7 @@ static void handle_output(void) {
 void app_init(void) {
     config = (can_config_t){.bitrate = 500000U, .data_bitrate = 2000000U, .mode = CAN_MODE_NORMAL};
     is_open = false;
+    has_timestamps = false;
     input_length = 0U;
     input_index = 0U;
     line_length = 0U;

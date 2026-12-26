@@ -15,11 +15,15 @@
  * "term1" and "term0" switch the 120 ohm termination on and off. It starts off, can be changed at
  * any time, and stays as set until the adapter loses power.
  *
+ * "Z1" and "Z0" turn timestamps on and off, as in Lawicel's SLCAN: each received frame then ends
+ * in 4 hex digits, the millisecond it arrived, from 0 to 59999 and around again. They are off
+ * again after a close, and can't be changed while the channel is open.
+ *
  * "boot" restarts the board into its USB bootloader, to flash new firmware.
  * Like the settings, it is refused while the channel is open. */
 
-/* Longest line: 'B', 8 id digits, the length code and 64 data bytes, plus the '\r'. */
-#define SLCAN_LINE_MAX_BYTES (139U)
+/* Longest line: 'B', 8 id digits, the length code, 64 data bytes, the timestamp and the '\r'. */
+#define SLCAN_LINE_MAX_BYTES (143U)
 
 typedef enum {
     SLCAN_INVALID,
@@ -33,6 +37,7 @@ typedef enum {
     SLCAN_VERSION,
     SLCAN_ENTER_UPDATE_MODE,
     SLCAN_SET_TERMINATION,
+    SLCAN_SET_TIMESTAMPS,
     SLCAN_FRAME,
 } slcan_command_type_t;
 
@@ -42,13 +47,15 @@ typedef struct {
     can_mode_t mode;          /* SLCAN_SET_MODE */
     can_frame_t frame;        /* SLCAN_FRAME */
     bool termination_enabled; /* SLCAN_SET_TERMINATION */
+    bool timestamps_enabled;  /* SLCAN_SET_TIMESTAMPS */
 } slcan_command_t;
 
 /* Reads one line, given without its '\r'. */
 void slcan_parse(const char *line, size_t length, slcan_command_t *command);
 
-/* Writes a valid frame as a line, '\r' included, and returns its length. `line` must hold
+/* Writes a valid frame as a line, '\r' included, with the timestamp if asked, and returns its
+ * length. `line` must hold
  * SLCAN_LINE_MAX_BYTES. */
-size_t slcan_format_frame(const can_frame_t *frame, char *line);
+size_t slcan_format_frame(const can_frame_t *frame, bool with_timestamp, char *line);
 
 #endif
