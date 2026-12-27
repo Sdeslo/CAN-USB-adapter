@@ -253,6 +253,19 @@ static void timestamps_cannot_change_while_the_channel_is_open(void) {
     CHECK_SENT("\a", "refused");
 }
 
+static void a_bus_off_is_rejoined_and_shown_red(void) {
+    start_app();
+    fake_host_receive("O\r");
+    run();
+
+    fake_can_go_bus_off();
+    run();
+
+    CHECK_EQ(1U, fake_can_rejoin_count(), "rejoined once");
+    CHECK_EQ(LED_RED, fake_led_color(), "shown");
+    CHECK_SENT("", "nothing sent to the PC");
+}
+
 void run_app_tests(void) {
     the_channel_is_closed_until_the_pc_opens_it();
     python_can_opening_sequence_opens_once_without_errors();
@@ -272,4 +285,5 @@ void run_app_tests(void) {
     termination_is_off_at_start_and_stays_as_set();
     received_frames_carry_a_timestamp_until_the_channel_is_closed();
     timestamps_cannot_change_while_the_channel_is_open();
+    a_bus_off_is_rejoined_and_shown_red();
 }

@@ -13,16 +13,14 @@
 #include "update_port.h"
 
 #define INPUT_CHUNK_BYTES (64U)
-/* A frame that can't be queued for this long is dropped: nobody on the bus acknowledges. */
 #define SEND_TIMEOUT_MS (100U)
-/* python-can reads this as hardware 01, software 00. */
 #define VERSION_REPLY "V0100\r"
 #define ERROR_REPLY "\a"
 
-static can_config_t config; /* used by the next open */
+static can_config_t config;
 static bool is_open;
 static can_mode_t open_mode;
-static bool has_timestamps; /* on received frames */
+static bool has_timestamps;
 
 static uint8_t input[INPUT_CHUNK_BYTES];
 static size_t input_length;
@@ -35,13 +33,11 @@ static bool line_is_too_long;
 static can_frame_t to_can;
 static bool has_to_can;
 static uint32_t to_can_since_ms;
-static bool can_is_stuck; /* the last frame timed out: don't wait again */
+static bool can_is_stuck;
 
-/* Text not yet accepted by the PC link. Frames are grouped here to use fewer USB transfers. */
 static char output[HOST_PORT_WRITE_MAX_BYTES];
 static size_t output_length;
 
-/* Dropped if the PC is not reading and the buffer is full. */
 static void reply(const char *text) {
     const size_t length = strlen(text);
     if (length <= (sizeof output - output_length)) {
@@ -78,12 +74,10 @@ static void close_channel(void) {
     can_port_stop();
     is_open = false;
     has_to_can = false;
-    /* So that loopback, listen-only or timestamps are not left over for the next program. */
     has_timestamps = false;
     config.mode = CAN_MODE_NORMAL;
 }
 
-/* True once no frame is waiting to be queued on the bus. */
 static bool send_pending_frame(void) {
     if (!has_to_can) {
         return true;
@@ -183,7 +177,6 @@ static void end_line(void) {
     line_is_too_long = false;
 }
 
-/* Handles at most one chunk of input, and stops while the bus can't take the next frame. */
 static void handle_input(void) {
     if (!send_pending_frame()) {
         return;
@@ -201,7 +194,6 @@ static void handle_input(void) {
                 return;
             }
         } else if (c == '\n') {
-            /* Ignored, for terminals that send "\r\n". */
         } else if (line_length < sizeof line) {
             line[line_length] = c;
             line_length++;
@@ -222,6 +214,12 @@ static void handle_output(void) {
     }
 }
 
+static void handle_bus_off(void) {
+    if (is_open && can_port_rejoin_if_bus_off()) {
+        status_led_error(clock_port_now_ms());
+    }
+}
+
 void app_init(void) {
     config = (can_config_t){.bitrate = 500000U, .data_bitrate = 2000000U, .mode = CAN_MODE_NORMAL};
     is_open = false;
@@ -238,6 +236,7 @@ void app_init(void) {
 }
 
 void app_step(void) {
+    handle_bus_off();
     handle_input();
     handle_output();
     status_led_update(is_open, clock_port_now_ms());

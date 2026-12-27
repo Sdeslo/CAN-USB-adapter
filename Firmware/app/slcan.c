@@ -75,7 +75,6 @@ static bool parse_frame(const char *line, size_t length, can_frame_t *frame) {
     return can_frame_is_valid(frame);
 }
 
-/* The digit after S, Y or M. -1 unless the line is exactly the letter and one digit. */
 static int argument(const char *line, size_t length) {
     if ((length != 2U) || (line[1] < '0') || (line[1] > '9')) {
         return -1;
@@ -90,7 +89,6 @@ void slcan_parse(const char *line, size_t length, slcan_command_t *command) {
         return;
     }
 
-    /* Words are checked before the letters, because 'b' and 't' also start CAN frames. */
     if ((length == 4U) && (memcmp(line, "boot", 4U) == 0)) {
         command->type = SLCAN_ENTER_UPDATE_MODE;
         return;

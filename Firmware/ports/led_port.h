@@ -8,7 +8,6 @@ typedef enum {
     LED_BLUE,
 } led_color_t;
 
-/* The status LED. */
 void led_port_set(led_color_t color);
 
 #endif

@@ -13,8 +13,12 @@ static bool has_received;
 static bool is_started;
 static unsigned start_count;
 static can_config_t last_config;
+static bool is_bus_off;
+static unsigned rejoin_count;
 
 void fake_can_reset(void) {
+    is_bus_off = false;
+    rejoin_count = 0U;
     memset(sent, 0, sizeof sent);
     sent_count = 0U;
     send_accepted = true;
@@ -51,6 +55,23 @@ unsigned fake_can_sent_count(void) {
 
 const can_frame_t *fake_can_sent_frame(unsigned index) {
     return &sent[index % FAKE_FRAMES];
+}
+
+void fake_can_go_bus_off(void) {
+    is_bus_off = true;
+}
+
+unsigned fake_can_rejoin_count(void) {
+    return rejoin_count;
+}
+
+bool can_port_rejoin_if_bus_off(void) {
+    if (!is_bus_off) {
+        return false;
+    }
+    is_bus_off = false;
+    rejoin_count++;
+    return true;
 }
 
 bool can_port_start(const can_config_t *config) {

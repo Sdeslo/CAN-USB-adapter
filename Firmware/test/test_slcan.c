@@ -9,7 +9,6 @@ static slcan_command_t parse(const char *line) {
     return command;
 }
 
-/* Every frame letter: reading a line then writing the frame gives the line back. */
 static void every_frame_type_survives_a_round_trip(void) {
     static const char *const LINES[] = {
         "t7FF2AABB",
@@ -84,7 +83,6 @@ static void bit_rate_commands_give_bits_per_second(void) {
     CHECK_EQ(5000000U, parse("Y5").bitrate, "Y5");
 }
 
-/* Restarting the board must take exactly this word. */
 static void only_the_exact_word_boot_asks_for_update_mode(void) {
     static const char *const OTHERS[] = {"Boot", "BOOT", "boo", "boot1", " boot"};
 

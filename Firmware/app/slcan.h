@@ -43,19 +43,16 @@ typedef enum {
 
 typedef struct {
     slcan_command_type_t type;
-    uint32_t bitrate;         /* SLCAN_SET_BITRATE and SLCAN_SET_DATA_BITRATE */
-    can_mode_t mode;          /* SLCAN_SET_MODE */
-    can_frame_t frame;        /* SLCAN_FRAME */
-    bool termination_enabled; /* SLCAN_SET_TERMINATION */
-    bool timestamps_enabled;  /* SLCAN_SET_TIMESTAMPS */
+    uint32_t bitrate;
+    can_mode_t mode;
+    can_frame_t frame;
+    bool termination_enabled;
+    bool timestamps_enabled;
 } slcan_command_t;
 
-/* Reads one line, given without its '\r'. */
 void slcan_parse(const char *line, size_t length, slcan_command_t *command);
 
-/* Writes a valid frame as a line, '\r' included, with the timestamp if asked, and returns its
- * length. `line` must hold
- * SLCAN_LINE_MAX_BYTES. */
+/* `line` must hold SLCAN_LINE_MAX_BYTES. */
 size_t slcan_format_frame(const can_frame_t *frame, bool with_timestamp, char *line);
 
 #endif

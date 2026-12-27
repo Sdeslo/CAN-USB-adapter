@@ -3,8 +3,6 @@
 
 #include <stdint.h>
 
-/* What the generated code calls. host_port.h is what the app calls. */
-
 /* Locks the 48 MHz USB clock to the PC's start-of-frame pulses. Call once, before USB starts. */
 void usb_cdc_adapter_start_clock_sync(void);
 
