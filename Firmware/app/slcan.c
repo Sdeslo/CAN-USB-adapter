@@ -10,6 +10,8 @@
 #define CLASSIC_MAX_DLC (8U)
 #define TIMESTAMP_DIGITS (4U)
 #define TIMESTAMP_PERIOD_MS (60000U)
+#define LOST_COUNT_DIGITS (4U)
+#define LOST_COUNT_MAX (0xFFFFU)
 
 /* "S0" to "S9". S7 is 750 kbit/s, which an 80 MHz CAN clock cannot produce. */
 static const uint32_t NOMINAL_BITRATES[] = {10000U,  20000U,  50000U, 100000U,  125000U,
@@ -141,6 +143,9 @@ void slcan_parse(const char *line, size_t length, slcan_command_t *command) {
     case 'V':
         command->type = (length == 1U) ? SLCAN_VERSION : SLCAN_INVALID;
         break;
+    case 'E':
+        command->type = (length == 1U) ? SLCAN_STATUS : SLCAN_INVALID;
+        break;
     case 't':
     case 'T':
     case 'r':
@@ -165,6 +170,19 @@ static size_t write_hex(char *text, uint32_t value, size_t digits) {
         text[i] = HEX[(value >> shift) & 0xFU];
     }
     return digits;
+}
+
+void slcan_format_status(const can_status_t *status, uint32_t lost_count, char *text) {
+    size_t length = 0U;
+    text[length++] = 'E';
+    length += write_hex(&text[length], (uint32_t)status->state, 1U);
+    length += write_hex(&text[length], (uint32_t)status->error, 1U);
+    length += write_hex(&text[length], status->tx_errors, 2U);
+    length += write_hex(&text[length], status->rx_errors, 2U);
+    length += write_hex(&text[length], (lost_count > LOST_COUNT_MAX) ? LOST_COUNT_MAX : lost_count,
+                        LOST_COUNT_DIGITS);
+    text[length++] = '\r';
+    text[length] = '\0';
 }
 
 size_t slcan_format_frame(const can_frame_t *frame, bool with_timestamp, char *line) {

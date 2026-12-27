@@ -15,8 +15,12 @@ static unsigned start_count;
 static can_config_t last_config;
 static bool is_bus_off;
 static unsigned rejoin_count;
+static can_status_t bus_status;
+static uint32_t lost_count;
 
 void fake_can_reset(void) {
+    memset(&bus_status, 0, sizeof bus_status);
+    lost_count = 0U;
     is_bus_off = false;
     rejoin_count = 0U;
     memset(sent, 0, sizeof sent);
@@ -72,6 +76,24 @@ bool can_port_rejoin_if_bus_off(void) {
     is_bus_off = false;
     rejoin_count++;
     return true;
+}
+
+void fake_can_set_status(const can_status_t *status) {
+    bus_status = *status;
+}
+
+void fake_can_set_lost_count(uint32_t count) {
+    lost_count = count;
+}
+
+/* Like the controller, gives each error only once. */
+void can_port_status(can_status_t *status) {
+    *status = bus_status;
+    bus_status.error = CAN_ERROR_NONE;
+}
+
+uint32_t can_port_lost_count(void) {
+    return lost_count;
 }
 
 bool can_port_start(const can_config_t *config) {

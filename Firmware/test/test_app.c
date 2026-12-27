@@ -266,7 +266,33 @@ static void a_bus_off_is_rejoined_and_shown_red(void) {
     CHECK_SENT("", "nothing sent to the PC");
 }
 
+static void an_error_seen_between_two_requests_is_reported_once(void) {
+    const can_status_t failing = {
+        .state = CAN_STATE_WARNING, .error = CAN_ERROR_CRC, .rx_errors = 100U};
+    start_app();
+    fake_host_receive("O\r");
+    run();
+    fake_can_set_status(&failing);
+    run(); /* the controller has forgotten the error after this */
+
+    fake_host_receive("E\rE\r");
+    run();
+
+    CHECK_SENT("E1600640000\rE1000640000\r", "the error, then none");
+}
+
+static void the_status_is_refused_while_the_channel_is_closed(void) {
+    start_app();
+
+    fake_host_receive("E\r");
+    run();
+
+    CHECK_SENT("\a", "refused");
+}
+
 void run_app_tests(void) {
+    an_error_seen_between_two_requests_is_reported_once();
+    the_status_is_refused_while_the_channel_is_closed();
     the_channel_is_closed_until_the_pc_opens_it();
     python_can_opening_sequence_opens_once_without_errors();
     frames_go_both_ways_once_open();

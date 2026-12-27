@@ -132,7 +132,23 @@ static void z1_and_z0_switch_timestamps(void) {
     CHECK_EQ(SLCAN_INVALID, parse("Z").type, "Z");
 }
 
+static void the_status_reply_has_every_field(void) {
+    const can_status_t status = {
+        .state = CAN_STATE_PASSIVE, .error = CAN_ERROR_NO_ACK, .tx_errors = 128U, .rx_errors = 7U};
+    char text[SLCAN_STATUS_BYTES];
+
+    CHECK_EQ(SLCAN_STATUS, parse("E").type, "E");
+    CHECK_EQ(SLCAN_INVALID, parse("E1").type, "E1");
+
+    slcan_format_status(&status, 0x12U, text);
+    CHECK_EQ(0, strcmp("E2380070012\r", text), "state, error, counts, lost");
+
+    slcan_format_status(&status, 0x10000U, text);
+    CHECK_EQ(0, strcmp("E238007FFFF\r", text), "lost count stops at FFFF");
+}
+
 void run_slcan_tests(void) {
+    the_status_reply_has_every_field();
     every_frame_type_survives_a_round_trip();
     a_frame_line_is_read_into_its_fields();
     the_longest_frame_fits_in_a_line();

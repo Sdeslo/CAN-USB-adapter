@@ -21,6 +21,7 @@ static can_config_t config;
 static bool is_open;
 static can_mode_t open_mode;
 static bool has_timestamps;
+static can_error_t latest_error; /* since the last "E" */
 
 static uint8_t input[INPUT_CHUNK_BYTES];
 static size_t input_length;
@@ -68,6 +69,23 @@ static void open_channel(can_mode_t mode) {
     is_open = true;
     open_mode = mode;
     can_is_stuck = false;
+
+    can_status_t left_over;
+    can_port_status(&left_over);
+    latest_error = CAN_ERROR_NONE;
+}
+
+static void reply_status(void) {
+    can_status_t status;
+    can_port_status(&status);
+    if (status.error == CAN_ERROR_NONE) {
+        status.error = latest_error;
+    }
+    latest_error = CAN_ERROR_NONE;
+
+    char text[SLCAN_STATUS_BYTES];
+    slcan_format_status(&status, can_port_lost_count(), text);
+    reply(text);
 }
 
 static void close_channel(void) {
@@ -158,6 +176,13 @@ static void run_command(const slcan_command_t *command) {
             to_can_since_ms = clock_port_now_ms();
         }
         break;
+    case SLCAN_STATUS:
+        if (!is_open) {
+            reply_error();
+        } else {
+            reply_status();
+        }
+        break;
     case SLCAN_INVALID:
     default:
         reply_error();
@@ -214,8 +239,16 @@ static void handle_output(void) {
     }
 }
 
-static void handle_bus_off(void) {
-    if (is_open && can_port_rejoin_if_bus_off()) {
+static void watch_bus(void) {
+    if (!is_open) {
+        return;
+    }
+    can_status_t status;
+    can_port_status(&status);
+    if (status.error != CAN_ERROR_NONE) {
+        latest_error = status.error;
+    }
+    if (can_port_rejoin_if_bus_off()) {
         status_led_error(clock_port_now_ms());
     }
 }
@@ -236,7 +269,7 @@ void app_init(void) {
 }
 
 void app_step(void) {
-    handle_bus_off();
+    watch_bus();
     handle_input();
     handle_output();
     status_led_update(is_open, clock_port_now_ms());

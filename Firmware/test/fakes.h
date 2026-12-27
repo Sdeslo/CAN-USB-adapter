@@ -24,6 +24,8 @@ unsigned fake_can_start_count(void);
 const can_config_t *fake_can_config(void);
 void fake_can_go_bus_off(void);
 unsigned fake_can_rejoin_count(void);
+void fake_can_set_status(const can_status_t *status);
+void fake_can_set_lost_count(uint32_t count);
 
 void fake_clock_set_ms(uint32_t now_ms);
 
