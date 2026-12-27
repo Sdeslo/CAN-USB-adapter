@@ -86,7 +86,6 @@ void fake_can_set_lost_count(uint32_t count) {
     lost_count = count;
 }
 
-/* Like the controller, gives each error only once. */
 void can_port_status(can_status_t *status) {
     *status = bus_status;
     bus_status.error = CAN_ERROR_NONE;

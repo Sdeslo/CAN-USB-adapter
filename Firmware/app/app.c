@@ -21,7 +21,7 @@ static can_config_t config;
 static bool is_open;
 static can_mode_t open_mode;
 static bool has_timestamps;
-static can_error_t latest_error; /* since the last "E" */
+static can_error_t latest_error;
 
 static uint8_t input[INPUT_CHUNK_BYTES];
 static size_t input_length;

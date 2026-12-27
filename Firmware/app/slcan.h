@@ -33,7 +33,6 @@
 
 /* Longest line: 'B', 8 id digits, the length code, 64 data bytes, the timestamp and the '\r'. */
 #define SLCAN_LINE_MAX_BYTES (143U)
-/* The "E" reply, its '\r' and the final '\0'. */
 #define SLCAN_STATUS_BYTES (13U)
 
 typedef enum {

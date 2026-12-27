@@ -144,7 +144,6 @@ bool can_port_rejoin_if_bus_off(void) {
 }
 
 static can_error_t error_from_code(uint32_t code) {
-    /* 0 is "no error" and 7 "nothing new since the last read". */
     return ((code >= (uint32_t)CAN_ERROR_STUFF) && (code <= (uint32_t)CAN_ERROR_CRC))
                ? (can_error_t)code
                : CAN_ERROR_NONE;
@@ -164,7 +163,6 @@ void can_port_status(can_status_t *status) {
         status->state = CAN_STATE_WARNING;
     }
 
-    /* Errors in the fast part of an FD frame have their own field. */
     status->error = error_from_code((psr & FDCAN_PSR_LEC) >> FDCAN_PSR_LEC_Pos);
     if (status->error == CAN_ERROR_NONE) {
         status->error = error_from_code((psr & FDCAN_PSR_DLEC) >> FDCAN_PSR_DLEC_Pos);

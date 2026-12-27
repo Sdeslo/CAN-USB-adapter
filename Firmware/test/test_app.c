@@ -273,7 +273,7 @@ static void an_error_seen_between_two_requests_is_reported_once(void) {
     fake_host_receive("O\r");
     run();
     fake_can_set_status(&failing);
-    run(); /* the controller has forgotten the error after this */
+    run();
 
     fake_host_receive("E\rE\r");
     run();
