@@ -4,7 +4,7 @@
 #include "clock_port.h"
 #include "fdcan.h"
 
-#define RX_QUEUE_FRAMES (32U)
+#define RX_QUEUE_FRAMES (512U)
 #define RX_HARDWARE_FIFO_FRAMES (3U)
 
 static uint8_t rx_storage[RX_QUEUE_FRAMES * sizeof(can_frame_t)];

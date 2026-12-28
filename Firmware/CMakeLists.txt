@@ -57,6 +57,7 @@ set(OWN_ADAPTER_SOURCES
     adapters/termination_adapter.c
     adapters/update_adapter.c
     adapters/usb_cdc_adapter.c
+    adapters/watchdog_adapter.c
 )
 
 # Add sources to executable

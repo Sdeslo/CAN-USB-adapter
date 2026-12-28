@@ -27,6 +27,7 @@
 #include "app.h"
 #include "update_adapter.h"
 #include "usb_cdc_adapter.h"
+#include "watchdog_adapter.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -70,6 +71,7 @@ int main(void)
 
   /* USER CODE BEGIN 1 */
   update_adapter_on_start();
+  watchdog_adapter_start();
 
   /* USER CODE END 1 */
 
@@ -105,6 +107,7 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
     app_step();
+    watchdog_adapter_refresh();
   }
   /* USER CODE END 3 */
 }

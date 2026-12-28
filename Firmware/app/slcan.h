@@ -12,6 +12,9 @@
  *
  * Our own additions:
  *
+ * The channel also closes, as on "C", when the PC closes the port. The sign is DTR dropping, so a
+ * program that never raises DTR leaves the channel open.
+ *
  * "term1" and "term0" switch the 120 ohm termination on and off. It starts off, can be changed at
  * any time, and stays as set until the adapter loses power.
  *

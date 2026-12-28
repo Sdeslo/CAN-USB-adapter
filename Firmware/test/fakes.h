@@ -11,6 +11,7 @@
 void fake_host_reset(void);
 void fake_host_receive(const char *text);
 void fake_host_set_write_accepted(bool accepted);
+void fake_host_close_port(void);
 
 const char *fake_host_sent(void);
 

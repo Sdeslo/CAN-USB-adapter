@@ -9,6 +9,7 @@
 
 #define RX_QUEUE_CAPACITY_BYTES (1024U)
 #define USB_SOF_FREQUENCY_HZ (1000U)
+#define LINE_STATE_DTR (0x0001U)
 
 _Static_assert(RX_QUEUE_CAPACITY_BYTES >= CDC_DATA_FS_OUT_PACKET_SIZE,
                "the receive queue must hold at least one USB packet");
@@ -18,6 +19,8 @@ extern USBD_HandleTypeDef hUsbDeviceFS;
 static uint8_t rx_storage[RX_QUEUE_CAPACITY_BYTES];
 static byte_ring_t rx_queue = {.storage = rx_storage, .capacity = RX_QUEUE_CAPACITY_BYTES};
 static bool rx_paused;
+static bool is_dtr_set;
+static bool was_closed;
 
 /* The USB stack reads this while sending, so it must outlive host_port_write(). */
 static uint8_t tx_buffer[HOST_PORT_WRITE_MAX_BYTES];
@@ -52,6 +55,25 @@ void usb_cdc_adapter_on_init(void) {
 void usb_cdc_adapter_on_receive(const uint8_t *data, uint32_t length) {
     (void)byte_ring_push(&rx_queue, data, length);
     arm_reception_if_room();
+}
+
+void usb_cdc_adapter_on_line_state(uint16_t line_state) {
+    const bool is_set = (line_state & LINE_STATE_DTR) != 0U;
+    if (is_dtr_set && !is_set) {
+        was_closed = true;
+    }
+    is_dtr_set = is_set;
+}
+
+bool host_port_was_closed(void) {
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+
+    const bool result = was_closed;
+    was_closed = false;
+
+    __set_PRIMASK(primask);
+    return result;
 }
 
 size_t host_port_read(uint8_t *buffer, size_t capacity) {

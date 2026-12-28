@@ -290,7 +290,34 @@ static void the_status_is_refused_while_the_channel_is_closed(void) {
     CHECK_SENT("\a", "refused");
 }
 
+static void closing_the_port_closes_the_channel(void) {
+    start_app();
+    fake_host_receive("O\r");
+    run();
+
+    fake_host_close_port();
+    run();
+
+    CHECK_EQ(0, fake_can_is_started(), "off the bus");
+    CHECK_EQ(LED_BLUE, fake_led_color(), "shown as closed");
+}
+
+static void a_half_sent_command_is_forgotten_when_the_port_closes(void) {
+    start_app();
+    fake_host_receive("t12");
+    run();
+
+    fake_host_close_port();
+    run();
+    fake_host_receive("V\r");
+    run();
+
+    CHECK_SENT("V0100\r", "answered");
+}
+
 void run_app_tests(void) {
+    closing_the_port_closes_the_channel();
+    a_half_sent_command_is_forgotten_when_the_port_closes();
     an_error_seen_between_two_requests_is_reported_once();
     the_status_is_refused_while_the_channel_is_closed();
     the_channel_is_closed_until_the_pc_opens_it();

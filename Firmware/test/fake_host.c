@@ -11,6 +11,7 @@ static size_t received_offset;
 static char sent[FAKE_CAPACITY_BYTES];
 static size_t sent_length;
 static bool write_accepted;
+static bool port_closed;
 
 void fake_host_reset(void) {
     received_length = 0U;
@@ -18,6 +19,17 @@ void fake_host_reset(void) {
     sent_length = 0U;
     sent[0] = '\0';
     write_accepted = true;
+    port_closed = false;
+}
+
+void fake_host_close_port(void) {
+    port_closed = true;
+}
+
+bool host_port_was_closed(void) {
+    const bool was_closed = port_closed;
+    port_closed = false;
+    return was_closed;
 }
 
 void fake_host_receive(const char *text) {

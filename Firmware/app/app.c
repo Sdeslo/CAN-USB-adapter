@@ -239,6 +239,17 @@ static void handle_output(void) {
     }
 }
 
+static void close_channel_if_the_port_closed(void) {
+    if (!host_port_was_closed()) {
+        return;
+    }
+    close_channel();
+    line_length = 0U;
+    line_is_too_long = false;
+    input_index = input_length;
+    output_length = 0U;
+}
+
 static void watch_bus(void) {
     if (!is_open) {
         return;
@@ -269,6 +280,7 @@ void app_init(void) {
 }
 
 void app_step(void) {
+    close_channel_if_the_port_closed();
     watch_bus();
     handle_input();
     handle_output();
